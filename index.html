@@ -1,0 +1,2079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physical & Chemical Properties - Educational Game</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --secondary: #7c3aed;
+    --accent: #f59e0b;
+    --success: #10b981;
+    --danger: #ef4444;
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #334155;
+    --text: #f1f5f9;
+    --text2: #94a3b8;
+    --gold: #fbbf24;
+    --neon: #06b6d4;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:#1e293b; }
+  ::-webkit-scrollbar-thumb { background:#475569; border-radius:3px; }
+
+  /* ===== SCREENS ===== */
+  .screen { display:none; min-height:100vh; }
+  .screen.active { display:flex; flex-direction:column; }
+
+  /* ===== REGISTRATION ===== */
+  #regScreen {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .reg-box {
+    background: rgba(30,41,59,0.95);
+    border: 2px solid var(--primary);
+    border-radius: 24px;
+    padding: 40px;
+    width: 100%; max-width: 480px;
+    box-shadow: 0 0 40px rgba(37,99,235,0.3);
+    animation: fadeIn 0.8s ease;
+  }
+  .reg-logo {
+    text-align:center; margin-bottom:24px;
+  }
+  .reg-logo .emoji { font-size:56px; display:block; animation: bounce 2s infinite; }
+  .reg-logo h1 { font-size:1.6rem; font-weight:800; color:var(--gold); margin-top:8px; }
+  .reg-logo p { color:var(--text2); font-size:0.9rem; margin-top:4px; }
+  .reg-field { margin-bottom:18px; }
+  .reg-field label { display:block; font-weight:600; margin-bottom:6px; color:var(--neon); font-size:0.9rem; }
+  .reg-field input {
+    width:100%; padding:12px 16px;
+    background: rgba(15,23,42,0.8);
+    border: 2px solid #334155;
+    border-radius:12px; color:var(--text);
+    font-size:1rem; transition:all 0.3s;
+  }
+  .reg-field input:focus { outline:none; border-color:var(--primary); box-shadow:0 0 12px rgba(37,99,235,0.3); }
+  .reg-field input.valid { border-color:var(--success); }
+  #startBtn {
+    width:100%; padding:14px;
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    border:none; border-radius:12px; color:white;
+    font-size:1.1rem; font-weight:700; cursor:pointer;
+    transition:all 0.3s; margin-top:8px;
+    box-shadow: 0 4px 20px rgba(37,99,235,0.4);
+  }
+  #startBtn:disabled { opacity:0.4; cursor:not-allowed; box-shadow:none; }
+  #startBtn:not(:disabled):hover { transform:translateY(-2px); box-shadow:0 8px 30px rgba(37,99,235,0.5); }
+
+  /* ===== MAIN GAME LAYOUT ===== */
+  #gameScreen {
+    flex-direction:row;
+    background: var(--bg);
+    position:relative;
+  }
+  .tower-panel {
+    width: 280px; min-width:280px;
+    background: linear-gradient(180deg, #0a0f1e 0%, #0d1526 100%);
+    border-right: 2px solid #1e3a5f;
+    display:flex; flex-direction:column;
+    align-items:center; padding:16px 12px;
+    position:sticky; top:0; height:100vh; overflow:hidden;
+  }
+  .tower-title {
+    font-size:0.75rem; font-weight:700; color:var(--neon);
+    text-transform:uppercase; letter-spacing:2px; margin-bottom:8px;
+  }
+  #towerCanvas {
+    width:240px; height:340px; border-radius:8px;
+  }
+  .tower-stage-label {
+    margin-top:8px; font-size:0.8rem; font-weight:700;
+    color:var(--gold); text-align:center;
+    text-shadow: 0 0 10px rgba(251,191,36,0.5);
+  }
+  .tower-progress {
+    width:100%; margin-top:10px;
+  }
+  .tower-progress-bar {
+    height:6px; background:#1e3a5f; border-radius:3px; overflow:hidden;
+  }
+  .tower-progress-fill {
+    height:100%; background:linear-gradient(90deg,var(--neon),var(--gold));
+    border-radius:3px; transition:width 1s ease;
+  }
+
+  .main-content {
+    flex:1; display:flex; flex-direction:column;
+    overflow-y:auto; position:relative;
+  }
+  /* ===== INFO BAR ===== */
+  .info-bar {
+    background: linear-gradient(90deg, #1e293b, #0f172a);
+    border-bottom: 2px solid #2d4a6b;
+    padding: 8px 16px;
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+    font-size:0.72rem; position:sticky; top:0; z-index:100;
+  }
+  .info-chip {
+    background: rgba(37,99,235,0.15);
+    border: 1px solid rgba(37,99,235,0.3);
+    border-radius:20px; padding:4px 10px;
+    color:var(--text2); white-space:nowrap;
+  }
+  .info-chip span { color:var(--text); font-weight:600; }
+  .info-chip.score-chip { background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.3); }
+  .info-chip.score-chip span { color:var(--success); }
+  .score-note { font-size:0.65rem; color:#64748b; margin-left:auto; font-style:italic; }
+
+  /* ===== CONTENT AREA ===== */
+  .content-area { flex:1; padding:20px; max-width:760px; margin:0 auto; width:100%; }
+
+  /* ===== SECTION HEADER ===== */
+  .section-header {
+    text-align:center; margin-bottom:24px; animation:fadeIn 0.5s;
+  }
+  .section-header h2 { font-size:1.8rem; font-weight:800; }
+  .section-header p { color:var(--text2); margin-top:6px; }
+  .section-badge {
+    display:inline-block; padding:6px 16px;
+    border-radius:20px; font-size:0.8rem; font-weight:700;
+    margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;
+  }
+  .badge-graded { background:linear-gradient(135deg,#10b981,#059669); color:white; }
+  .badge-fun { background:linear-gradient(135deg,#f59e0b,#d97706); color:white; }
+
+  /* ===== QUESTION CARD ===== */
+  .question-card {
+    background: var(--card);
+    border: 2px solid #2d4a6b;
+    border-radius:20px; padding:28px;
+    animation: slideIn 0.4s ease;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .q-counter { font-size:0.8rem; color:var(--text2); margin-bottom:8px; font-weight:600; }
+  .q-text { font-size:1.15rem; font-weight:600; line-height:1.5; margin-bottom:20px; }
+  .progress-bar-wrap {
+    height:6px; background:#334155; border-radius:3px;
+    margin-bottom:20px; overflow:hidden;
+  }
+  .progress-bar-fill {
+    height:100%; background:linear-gradient(90deg,var(--primary),var(--secondary));
+    border-radius:3px; transition:width 0.5s ease;
+  }
+
+  /* ===== MCQ OPTIONS ===== */
+  .options-grid { display:flex; flex-direction:column; gap:10px; }
+  .option-btn {
+    padding:14px 18px; background:rgba(30,58,95,0.4);
+    border:2px solid #2d4a6b; border-radius:12px;
+    color:var(--text); font-size:1rem; cursor:pointer;
+    text-align:left; transition:all 0.25s; font-weight:500;
+  }
+  .option-btn:hover:not(:disabled) {
+    background:rgba(37,99,235,0.2); border-color:var(--primary);
+    transform:translateX(4px);
+  }
+  .option-btn.correct { background:rgba(16,185,129,0.2); border-color:var(--success); color:#6ee7b7; }
+  .option-btn.wrong { background:rgba(239,68,68,0.2); border-color:var(--danger); color:#fca5a5; }
+  .option-btn:disabled { cursor:default; }
+
+  /* ===== TF BUTTONS ===== */
+  .tf-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .tf-btn {
+    padding:20px; border-radius:16px; border:3px solid transparent;
+    font-size:1.3rem; font-weight:800; cursor:pointer; transition:all 0.25s;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  .tf-btn.true-btn { background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.4); color:#6ee7b7; }
+  .tf-btn.false-btn { background:rgba(239,68,68,0.15); border-color:rgba(239,68,68,0.4); color:#fca5a5; }
+  .tf-btn.true-btn:hover:not(:disabled) { background:rgba(16,185,129,0.3); transform:scale(1.03); }
+  .tf-btn.false-btn:hover:not(:disabled) { background:rgba(239,68,68,0.3); transform:scale(1.03); }
+  .tf-btn.correct { background:rgba(16,185,129,0.4)!important; border-color:var(--success)!important; }
+  .tf-btn.wrong { background:rgba(239,68,68,0.4)!important; border-color:var(--danger)!important; }
+  .tf-btn:disabled { cursor:default; }
+
+  /* ===== FEEDBACK ===== */
+  .feedback-box {
+    margin-top:16px; padding:14px 18px; border-radius:12px;
+    font-weight:600; animation:fadeIn 0.3s;
+  }
+  .feedback-box.correct { background:rgba(16,185,129,0.15); border:2px solid rgba(16,185,129,0.4); color:#6ee7b7; }
+  .feedback-box.wrong { background:rgba(239,68,68,0.15); border:2px solid rgba(239,68,68,0.4); color:#fca5a5; }
+  .next-btn {
+    margin-top:16px; padding:12px 28px;
+    background:linear-gradient(135deg,var(--primary),var(--secondary));
+    border:none; border-radius:12px; color:white;
+    font-size:1rem; font-weight:700; cursor:pointer;
+    transition:all 0.3s; display:block; width:100%;
+  }
+  .next-btn:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(37,99,235,0.4); }
+
+  /* ===== MATCHING ===== */
+  .matching-container { position:relative; }
+  .matching-columns {
+    display:grid; grid-template-columns:1fr 60px 1fr; gap:10px; align-items:start;
+  }
+  .matching-col { display:flex; flex-direction:column; gap:10px; }
+  .match-item {
+    padding:12px 16px; border-radius:10px; border:2px solid #2d4a6b;
+    background:var(--card2); cursor:pointer; font-size:0.9rem;
+    font-weight:600; transition:all 0.25s; user-select:none;
+    min-height:52px; display:flex; align-items:center;
+  }
+  .match-item:hover { border-color:var(--primary); background:rgba(37,99,235,0.15); }
+  .match-item.selected { border-color:var(--accent); background:rgba(245,158,11,0.15); }
+  .match-item.matched-correct { border-color:var(--success); background:rgba(16,185,129,0.15); cursor:default; }
+  .match-item.matched-wrong { border-color:var(--danger); background:rgba(239,68,68,0.15); }
+  .svg-lines { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+  .submit-match-btn {
+    margin-top:20px; padding:12px 28px;
+    background:linear-gradient(135deg,var(--accent),#d97706);
+    border:none; border-radius:12px; color:white;
+    font-size:1rem; font-weight:700; cursor:pointer; transition:all 0.3s;
+  }
+  .submit-match-btn:hover { transform:translateY(-2px); }
+
+  /* ===== MEMORY GAME ===== */
+  .memory-grid {
+    display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px;
+  }
+  .memory-card {
+    aspect-ratio:1; border-radius:12px; cursor:pointer;
+    perspective:600px; position:relative;
+  }
+  .card-inner {
+    position:relative; width:100%; height:100%;
+    transform-style:preserve-3d; transition:transform 0.5s ease;
+  }
+  .memory-card.flipped .card-inner { transform:rotateY(180deg); }
+  .card-face {
+    position:absolute; inset:0; border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    backface-visibility:hidden; font-size:0.8rem; font-weight:700; padding:8px;
+    text-align:center; line-height:1.3;
+  }
+  .card-front {
+    background:linear-gradient(135deg,#1e3a5f,#2d4a6b);
+    border:2px solid #3b6ea5; font-size:1.8rem;
+  }
+  .card-back {
+    background:linear-gradient(135deg,#1e293b,#334155);
+    border:2px solid var(--primary);
+    transform:rotateY(180deg); color:var(--text);
+  }
+  .memory-card.matched .card-back {
+    background:linear-gradient(135deg,rgba(16,185,129,0.3),rgba(5,150,105,0.3));
+    border-color:var(--success);
+  }
+  .memory-stats {
+    display:flex; gap:16px; margin-bottom:16px; flex-wrap:wrap;
+  }
+  .mem-stat {
+    background:var(--card2); border-radius:12px; padding:10px 16px;
+    font-size:0.85rem; flex:1; text-align:center; min-width:100px;
+  }
+  .mem-stat strong { display:block; font-size:1.3rem; color:var(--neon); }
+
+  /* ===== NOTES PANEL ===== */
+  #notesPanelBtn {
+    position:fixed; right:0; top:50%; transform:translateY(-50%);
+    background:linear-gradient(135deg,var(--secondary),var(--primary));
+    border:none; border-radius:12px 0 0 12px; color:white;
+    padding:12px 8px; cursor:pointer; z-index:500;
+    font-size:0.75rem; font-weight:700; writing-mode:vertical-rl;
+    text-orientation:mixed; letter-spacing:1px;
+    box-shadow: -4px 0 20px rgba(124,58,237,0.4);
+    transition:all 0.3s;
+  }
+  #notesPanelBtn:hover { background:linear-gradient(135deg,var(--primary),var(--secondary)); }
+  #notesPanel {
+    position:fixed; right:-380px; top:0; width:380px; height:100vh;
+    background:#0d1526; border-left:2px solid #2d4a6b;
+    z-index:600; overflow-y:auto; transition:right 0.4s ease;
+    box-shadow: -8px 0 32px rgba(0,0,0,0.5);
+    display:flex; flex-direction:column;
+  }
+  #notesPanel.open { right:0; }
+  .notes-header {
+    background:linear-gradient(135deg,var(--secondary),var(--primary));
+    padding:16px 20px; display:flex; justify-content:space-between; align-items:center;
+    position:sticky; top:0; z-index:10;
+  }
+  .notes-header h3 { font-size:1rem; font-weight:700; }
+  .notes-close-btn {
+    background:rgba(255,255,255,0.2); border:none; color:white;
+    width:32px; height:32px; border-radius:50%; cursor:pointer;
+    font-size:1.1rem; transition:all 0.2s;
+  }
+  .notes-close-btn:hover { background:rgba(255,255,255,0.4); }
+  .notes-reminder {
+    background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.3);
+    margin:12px 16px; padding:10px 14px; border-radius:10px;
+    font-size:0.78rem; color:#fbbf24; font-style:italic;
+  }
+  .notes-search {
+    margin:0 16px 12px; padding:10px 14px;
+    background:rgba(15,23,42,0.8); border:2px solid #2d4a6b;
+    border-radius:10px; color:var(--text); font-size:0.9rem; width:calc(100% - 32px);
+  }
+  .notes-search:focus { outline:none; border-color:var(--primary); }
+  .notes-content { padding:0 16px 20px; flex:1; font-size:0.85rem; line-height:1.7; }
+  .notes-content h4 { color:var(--gold); font-size:1rem; margin:16px 0 8px; }
+  .notes-content h5 { color:var(--neon); font-size:0.9rem; margin:12px 0 6px; }
+  .notes-content p { color:var(--text2); margin-bottom:8px; }
+  .notes-content table { width:100%; border-collapse:collapse; margin:8px 0 12px; }
+  .notes-content th { background:rgba(37,99,235,0.2); color:var(--neon); padding:6px 10px; font-size:0.8rem; }
+  .notes-content td { padding:6px 10px; border-bottom:1px solid #1e3a5f; color:var(--text2); font-size:0.8rem; }
+  .notes-content tr:hover td { background:rgba(37,99,235,0.08); }
+  .highlight { background:rgba(245,158,11,0.3); border-radius:3px; padding:0 2px; }
+  .notes-formula {
+    background:rgba(6,182,212,0.1); border:2px solid rgba(6,182,212,0.3);
+    border-radius:10px; padding:12px; margin:8px 0;
+    text-align:center; font-size:1.1rem; font-weight:700; color:var(--neon);
+  }
+
+  /* ===== GATE SCREEN ===== */
+  #gateScreen {
+    align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#0f172a,#1e1b4b);
+  }
+  .gate-box {
+    background:var(--card); border-radius:24px; padding:40px;
+    max-width:500px; text-align:center;
+    box-shadow:0 0 40px rgba(0,0,0,0.4);
+    animation:fadeIn 0.6s;
+  }
+  .gate-box h2 { font-size:2rem; margin-bottom:12px; }
+  .gate-box .big-score { font-size:4rem; font-weight:900; margin:20px 0; }
+  .gate-box p { color:var(--text2); margin-bottom:16px; line-height:1.6; }
+  .gate-btn {
+    padding:14px 32px; border-radius:12px; border:none;
+    font-size:1.1rem; font-weight:700; cursor:pointer; transition:all 0.3s;
+  }
+  .gate-btn.retry { background:linear-gradient(135deg,var(--danger),#dc2626); color:white; }
+  .gate-btn.continue { background:linear-gradient(135deg,var(--success),#059669); color:white; }
+  .gate-btn:hover { transform:translateY(-2px); }
+
+  /* ===== RESULTS SCREEN ===== */
+  #resultsScreen {
+    background:linear-gradient(135deg,#0f172a,#1e1b4b);
+  }
+  .results-content { max-width:700px; margin:0 auto; padding:30px 20px; }
+  .results-header { text-align:center; margin-bottom:30px; }
+  .results-score-big { font-size:5rem; font-weight:900; color:var(--gold); line-height:1; }
+  .results-grid {
+    display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:24px;
+  }
+  .result-card {
+    background:var(--card); border-radius:14px; padding:16px;
+    border:1px solid #2d4a6b;
+  }
+  .result-card label { font-size:0.75rem; color:var(--text2); text-transform:uppercase; letter-spacing:1px; }
+  .result-card .val { font-size:1.4rem; font-weight:700; color:var(--neon); margin-top:4px; }
+  .get-cert-btn {
+    display:block; width:100%; padding:16px;
+    background:linear-gradient(135deg,var(--gold),#d97706);
+    border:none; border-radius:16px; color:#0f172a;
+    font-size:1.2rem; font-weight:800; cursor:pointer; transition:all 0.3s;
+    margin-top:20px;
+  }
+  .get-cert-btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(251,191,36,0.4); }
+
+  /* ===== CERTIFICATE ===== */
+  #certScreen {
+    background:linear-gradient(135deg,#0f172a,#1e1b4b);
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .cert-wrapper { max-width:800px; width:100%; }
+  .certificate {
+    background:linear-gradient(135deg,#fff9e6,#fffdf5);
+    border-radius:16px; padding:50px 40px; color:#1a0a00;
+    position:relative; overflow:hidden;
+    box-shadow:0 0 0 8px #d4a017, 0 0 0 14px #8B6914, 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .cert-border {
+    position:absolute; inset:16px;
+    border:3px solid rgba(212,160,23,0.5);
+    border-radius:8px; pointer-events:none;
+  }
+  .cert-corner {
+    position:absolute; width:50px; height:50px;
+    border-color:#d4a017; border-style:solid;
+  }
+  .cert-corner.tl { top:24px; left:24px; border-width:3px 0 0 3px; }
+  .cert-corner.tr { top:24px; right:24px; border-width:3px 3px 0 0; }
+  .cert-corner.bl { bottom:24px; left:24px; border-width:0 0 3px 3px; }
+  .cert-corner.br { bottom:24px; right:24px; border-width:0 3px 3px 0; }
+  .cert-title { text-align:center; margin-bottom:20px; }
+  .cert-title .emoji { font-size:48px; display:block; }
+  .cert-title h1 { font-size:1.8rem; font-weight:900; color:#8B4513; font-family:Georgia,serif; }
+  .cert-title h2 { font-size:1.1rem; color:#5c3317; font-weight:400; }
+  .cert-divider { height:3px; background:linear-gradient(90deg,transparent,#d4a017,transparent); margin:16px 0; }
+  .cert-awarded { text-align:center; font-size:0.9rem; color:#5c3317; margin-bottom:8px; }
+  .cert-name { text-align:center; font-size:2.2rem; font-weight:900; color:#1a0a00; font-family:Georgia,serif; margin-bottom:4px; }
+  .cert-course { text-align:center; font-size:1rem; color:#5c3317; margin-bottom:16px; }
+  .cert-details {
+    display:flex; justify-content:space-between; margin:16px 0;
+    padding:14px; background:rgba(212,160,23,0.1); border-radius:8px;
+  }
+  .cert-detail { text-align:center; }
+  .cert-detail label { font-size:0.7rem; color:#8B6914; display:block; text-transform:uppercase; letter-spacing:1px; }
+  .cert-detail strong { font-size:1rem; color:#1a0a00; }
+  .cert-sigs {
+    display:flex; justify-content:space-around; margin-top:24px;
+  }
+  .cert-sig { text-align:center; }
+  .cert-sig-line { width:140px; height:2px; background:#8B6914; margin:8px auto 4px; }
+  .cert-sig-label { font-size:0.75rem; color:#5c3317; }
+  .cert-seal {
+    width:80px; height:80px; border-radius:50%;
+    background:linear-gradient(135deg,#d4a017,#8B6914);
+    border:4px solid #d4a017;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.4rem; color:white; font-weight:900;
+    margin:0 auto; box-shadow:0 4px 12px rgba(0,0,0,0.3);
+  }
+  .cert-actions { display:flex; gap:12px; margin-top:20px; justify-content:center; flex-wrap:wrap; }
+  .cert-action-btn {
+    padding:12px 28px; border-radius:12px; border:none;
+    font-size:1rem; font-weight:700; cursor:pointer; transition:all 0.3s;
+  }
+  .cert-print { background:linear-gradient(135deg,var(--primary),var(--secondary)); color:white; }
+  .cert-pdf { background:linear-gradient(135deg,var(--danger),#dc2626); color:white; }
+  .cert-action-btn:hover { transform:translateY(-2px); }
+
+  /* ===== WELCOME/SECTION START ===== */
+  .section-start-card {
+    background:var(--card); border-radius:20px; padding:32px;
+    text-align:center; max-width:600px; margin:0 auto;
+    animation:fadeIn 0.5s; border:2px solid #2d4a6b;
+  }
+  .section-start-card .icon { font-size:64px; margin-bottom:16px; display:block; }
+  .section-start-card h2 { font-size:1.8rem; font-weight:800; margin-bottom:12px; }
+  .section-start-card p { color:var(--text2); line-height:1.6; margin-bottom:20px; }
+  .start-section-btn {
+    padding:14px 40px;
+    background:linear-gradient(135deg,var(--primary),var(--secondary));
+    border:none; border-radius:12px; color:white;
+    font-size:1.1rem; font-weight:700; cursor:pointer; transition:all 0.3s;
+  }
+  .start-section-btn:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(37,99,235,0.4); }
+
+  /* ===== CONFETTI ===== */
+  .confetti-piece {
+    position:fixed; width:10px; height:10px; pointer-events:none; z-index:9999;
+    animation:confettiFall 3s linear forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform:translateY(-20px) rotate(0deg); opacity:1; }
+    100% { transform:translateY(100vh) rotate(720deg); opacity:0; }
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes slideIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+  @keyframes bounce { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-12px); } }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.6; } }
+  @keyframes glow {
+    0%,100% { box-shadow:0 0 20px rgba(251,191,36,0.4); }
+    50% { box-shadow:0 0 40px rgba(251,191,36,0.8); }
+  }
+  @keyframes spin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+
+  /* ===== UTILITY ===== */
+  .text-success { color:var(--success); }
+  .text-danger { color:var(--danger); }
+  .text-gold { color:var(--gold); }
+  .text-neon { color:var(--neon); }
+  .mt-16 { margin-top:16px; }
+  .text-center { text-align:center; }
+
+  @media(max-width:768px) {
+    .tower-panel { width:200px; min-width:200px; }
+    #towerCanvas { width:180px; height:260px; }
+    .info-bar { font-size:0.65rem; }
+    .results-grid { grid-template-columns:1fr; }
+    #notesPanel { width:320px; right:-320px; }
+  }
+  @media(max-width:580px) {
+    .tower-panel { display:none; }
+    #gameScreen { flex-direction:column; }
+  }
+  @media print {
+    body > *:not(#certScreen) { display:none!important; }
+    #certScreen { display:flex!important; background:white!important; }
+    .cert-actions { display:none!important; }
+    .certificate { box-shadow:none!important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== REGISTRATION SCREEN ===== -->
+<div id="regScreen" class="screen active">
+  <div class="reg-box">
+    <div class="reg-logo">
+      <span class="emoji">🧪</span>
+      <h1>Physical & Chemical Properties</h1>
+      <p>Educational Game — Science Edition 2025</p>
+    </div>
+    <div class="reg-field">
+      <label>👤 Full Name</label>
+      <input type="text" id="studentName" placeholder="Enter your full name" oninput="validateReg()">
+    </div>
+    <div class="reg-field">
+      <label>🧑‍🏫 Teacher Name</label>
+      <input type="text" id="teacherName" placeholder="Enter teacher's name" oninput="validateReg()">
+    </div>
+    <div class="reg-field">
+      <label>🏫 School Name</label>
+      <input type="text" id="schoolName" placeholder="Enter school name" oninput="validateReg()">
+    </div>
+    <button id="startBtn" onclick="startGame()" disabled>🚀 Start Game</button>
+  </div>
+</div>
+
+<!-- ===== MAIN GAME SCREEN ===== -->
+<div id="gameScreen" class="screen">
+  <!-- Tower Panel -->
+  <div class="tower-panel">
+    <div class="tower-title">🏗️ Progress Tower</div>
+    <canvas id="towerCanvas" width="240" height="340"></canvas>
+    <div class="tower-stage-label" id="towerStageLabel">🧱 Foundation</div>
+    <div class="tower-progress mt-16">
+      <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text2);margin-bottom:4px;">
+        <span>Stage <span id="towerStageNum">1</span>/8</span>
+        <span id="towerPct">12%</span>
+      </div>
+      <div class="tower-progress-bar">
+        <div class="tower-progress-fill" id="towerProgressFill" style="width:12%"></div>
+      </div>
+    </div>
+    <div style="margin-top:12px;font-size:0.7rem;color:var(--text2);text-align:center;line-height:1.5;">
+      Complete activities<br>to build your tower!
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Info Bar -->
+    <div class="info-bar">
+      <div class="info-chip">👤 <span id="ib-name">—</span></div>
+      <div class="info-chip">🧑‍🏫 <span id="ib-teacher">—</span></div>
+      <div class="info-chip">🏫 <span id="ib-school">—</span></div>
+      <div class="info-chip">📍 <span id="ib-section">Registration</span></div>
+      <div class="info-chip score-chip">📊 Score: <span id="ib-score">0%</span></div>
+      <div class="info-chip">✅ <span id="ib-qs">0/16</span> graded</div>
+      <div class="info-chip">📅 <span id="ib-date">—</span></div>
+      <div class="info-chip">🕐 <span id="ib-time">—</span></div>
+      <div class="info-chip">📖 Notes: <span id="ib-notes">0</span>x</div>
+      <div class="score-note">Score based on MCQ + True/False + Matching only</div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="content-area" id="contentArea">
+      <!-- Dynamic content injected here -->
+    </div>
+  </div>
+</div>
+
+<!-- ===== GATE SCREEN ===== -->
+<div id="gateScreen" class="screen">
+  <div class="gate-box" id="gateBox"></div>
+</div>
+
+<!-- ===== RESULTS SCREEN ===== -->
+<div id="resultsScreen" class="screen">
+  <div class="results-content" id="resultsContent"></div>
+</div>
+
+<!-- ===== CERTIFICATE SCREEN ===== -->
+<div id="certScreen" class="screen">
+  <div class="cert-wrapper" id="certWrapper"></div>
+</div>
+
+<!-- ===== NOTES PANEL BUTTON ===== -->
+<button id="notesPanelBtn" onclick="toggleNotes()" style="display:none">📖 Study Notes</button>
+
+<!-- ===== NOTES PANEL ===== -->
+<div id="notesPanel">
+  <div class="notes-header">
+    <h3>📚 Study Notes — Physical & Chemical Properties</h3>
+    <button class="notes-close-btn" onclick="toggleNotes()">✕</button>
+  </div>
+  <div class="notes-reminder">
+    💡 Use these notes to help you answer — but try to remember on your own first!
+  </div>
+  <input type="text" class="notes-search" id="notesSearch" placeholder="🔍 Search notes..." oninput="searchNotes()">
+  <div class="notes-content" id="notesContent">
+    <h4>🎯 Learning Goal</h4>
+    <p>Students will identify <strong>physical</strong> and <strong>chemical properties</strong> of substances.</p>
+
+    <h4>1️⃣ Physical vs. Chemical Properties</h4>
+    <table>
+      <tr><th>Physical Properties</th><th>Chemical Properties</th></tr>
+      <tr><td>Observable characteristics</td><td>Describes how a substance reacts</td></tr>
+      <tr><td>Color, mass, volume, density</td><td>Flammability, reactivity</td></tr>
+      <tr><td>State of matter</td><td>How gold resists oxygen</td></tr>
+      <tr><td>Malleability</td><td>Burning behavior</td></tr>
+      <tr><td>Boiling/melting points</td><td></td></tr>
+    </table>
+    <p>💡 <strong>Physical</strong> = observed without changing the substance. <strong>Chemical</strong> = how substance reacts.</p>
+
+    <h4>2️⃣ Common Physical Properties</h4>
+    <table>
+      <tr><th>Property</th><th>Definition</th></tr>
+      <tr><td>Density</td><td>Mass per unit volume</td></tr>
+      <tr><td>Conductivity</td><td>Ability to conduct electricity or heat</td></tr>
+      <tr><td>Boiling Point</td><td>Temperature at which liquid becomes gas</td></tr>
+      <tr><td>Melting Point</td><td>Temperature at which solid becomes liquid</td></tr>
+      <tr><td>Solubility</td><td>Ability to dissolve in another substance</td></tr>
+      <tr><td>Malleability</td><td>Ability to be hammered into shapes</td></tr>
+      <tr><td>Color</td><td>Visible appearance</td></tr>
+      <tr><td>Mass</td><td>Amount of matter in an object</td></tr>
+    </table>
+
+    <h4>3️⃣ Density Formula</h4>
+    <div class="notes-formula">D = m / V</div>
+    <table>
+      <tr><th>Symbol</th><th>Meaning</th><th>Unit</th></tr>
+      <tr><td>D</td><td>Density</td><td>g/mL or g/cm³</td></tr>
+      <tr><td>m</td><td>Mass</td><td>grams (g)</td></tr>
+      <tr><td>V</td><td>Volume</td><td>mL or cm³</td></tr>
+    </table>
+    <h5>⭐ Important Facts About Density:</h5>
+    <p>✅ Density is <strong>size-independent</strong> (stays the same no matter the sample size)</p>
+    <p>✅ Every substance has its own <strong>unique density</strong></p>
+    <p>✅ Density is useful for <strong>identifying unknown substances</strong></p>
+    <p>✅ The slope of a mass-volume graph = <strong>density</strong></p>
+    <p>✅ Water's density = <strong>1.0 g/cm³</strong></p>
+
+    <h4>4️⃣ Density in States of Matter</h4>
+    <table>
+      <tr><th>State</th><th>Density</th><th>Particles</th></tr>
+      <tr><td>🧱 Solid</td><td>Highest</td><td>Very close together</td></tr>
+      <tr><td>💧 Liquid</td><td>Medium</td><td>Fairly close</td></tr>
+      <tr><td>💨 Gas</td><td>Lowest</td><td>Very far apart</td></tr>
+    </table>
+
+    <h4>5️⃣ Mass vs. Weight</h4>
+    <table>
+      <tr><th></th><th>Mass</th><th>Weight</th></tr>
+      <tr><td>Definition</td><td>Amount of matter</td><td>Gravitational pull on mass</td></tr>
+      <tr><td>Changes?</td><td>Never changes</td><td>Changes with gravity</td></tr>
+      <tr><td>Unit</td><td>grams (g) / kg</td><td>Newtons (N)</td></tr>
+    </table>
+
+    <h4>🔑 Quick Reference</h4>
+    <p>📌 Density Formula: <strong>D = m/V</strong></p>
+    <p>📌 Density Unit: <strong>g/cm³ or g/mL</strong></p>
+    <p>📌 Water Density: <strong>1.0 g/cm³</strong></p>
+    <p>📌 Density is: <strong>SIZE-INDEPENDENT</strong></p>
+    <p>📌 Most Dense State: <strong>SOLID</strong></p>
+    <p>📌 Least Dense State: <strong>GAS</strong></p>
+    <p>📌 Flammability is: <strong>CHEMICAL property</strong></p>
+    <p>📌 Color/Mass are: <strong>PHYSICAL properties</strong></p>
+    <p>📌 Weight = <strong>Gravitational pull</strong></p>
+
+    <h4>🧠 Memory Tricks</h4>
+    <p>🔹 "Don't Mix Volumes" → D = M/V</p>
+    <p>🔹 Physical = Can See It → color, shape, mass, density</p>
+    <p>🔹 Chemical = Change It → burning, reacting, rusting</p>
+    <p>🔹 Solid → Liquid → Gas = Dense → Less Dense → Least Dense</p>
+  </div>
+</div>
+
+<script>
+// ===================== STATE =====================
+const state = {
+  student: { name:'', teacher:'', school:'' },
+  currentScreen: 'reg',
+  towerStage: 0,
+  notesOpenCount: 0,
+  notesOpen: false,
+  section: 0,
+  // Scoring
+  mcqScore: 0, mcqTotal: 10,
+  tfScore: 0, tfTotal: 5,
+  matchScore: 0, matchTotal: 0,
+  gradedCorrect: 0, gradedTotal: 16,
+  gradedAnswered: 0,
+  memoryCompleted: false,
+  completionDate: '', completionTime: '',
+  finalPct: 0,
+  // Question state
+  currentQ: 0,
+  questionAnswered: false,
+  // Matching
+  matchLeft: null, matchAnswers: {}, matchLines: [],
+  // Memory
+  memFlipped: [], memMatched: 0, memMoves: 0, memTimer: 0, memInterval: null,
+};
+
+// ===================== AUDIO =====================
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSound(type) {
+  try {
+    const g = AC.createGain();
+    g.connect(AC.destination);
+    if (type === 'correct') {
+      const o = AC.createOscillator();
+      o.connect(g); o.type = 'sine';
+      g.gain.setValueAtTime(0.3, AC.currentTime);
+      o.frequency.setValueAtTime(523, AC.currentTime);
+      o.frequency.setValueAtTime(659, AC.currentTime + 0.1);
+      o.frequency.setValueAtTime(784, AC.currentTime + 0.2);
+      g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.5);
+      o.start(); o.stop(AC.currentTime + 0.5);
+    } else if (type === 'wrong') {
+      const o = AC.createOscillator();
+      o.connect(g); o.type = 'sawtooth';
+      g.gain.setValueAtTime(0.25, AC.currentTime);
+      o.frequency.setValueAtTime(300, AC.currentTime);
+      o.frequency.setValueAtTime(200, AC.currentTime + 0.15);
+      g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.4);
+      o.start(); o.stop(AC.currentTime + 0.4);
+    } else if (type === 'levelup') {
+      [523,659,784,1047].forEach((f,i) => {
+        const o = AC.createOscillator(), g2 = AC.createGain();
+        o.connect(g2); g2.connect(AC.destination);
+        o.type = 'sine'; o.frequency.value = f;
+        g2.gain.setValueAtTime(0.3, AC.currentTime + i*0.12);
+        g2.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + i*0.12 + 0.25);
+        o.start(AC.currentTime + i*0.12);
+        o.stop(AC.currentTime + i*0.12 + 0.25);
+      });
+    } else if (type === 'achievement') {
+      [784,1047,1319,1568].forEach((f,i) => {
+        const o = AC.createOscillator(), g2 = AC.createGain();
+        o.connect(g2); g2.connect(AC.destination);
+        o.type = 'sine'; o.frequency.value = f;
+        g2.gain.setValueAtTime(0.4, AC.currentTime + i*0.1);
+        g2.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + i*0.1 + 0.4);
+        o.start(AC.currentTime + i*0.1);
+        o.stop(AC.currentTime + i*0.1 + 0.4);
+      });
+    } else if (type === 'cert') {
+      const notes = [523,659,784,659,784,1047];
+      notes.forEach((f,i) => {
+        const o = AC.createOscillator(), g2 = AC.createGain();
+        o.connect(g2); g2.connect(AC.destination);
+        o.type = 'sine'; o.frequency.value = f;
+        g2.gain.setValueAtTime(0.3, AC.currentTime + i*0.15);
+        g2.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + i*0.15 + 0.3);
+        o.start(AC.currentTime + i*0.15);
+        o.stop(AC.currentTime + i*0.15 + 0.3);
+      });
+    } else if (type === 'flip') {
+      const o = AC.createOscillator();
+      o.connect(g); o.type = 'sine';
+      g.gain.setValueAtTime(0.15, AC.currentTime);
+      o.frequency.setValueAtTime(440, AC.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.15);
+      o.start(); o.stop(AC.currentTime + 0.15);
+    } else if (type === 'match') {
+      const o = AC.createOscillator();
+      o.connect(g); o.type = 'sine';
+      g.gain.setValueAtTime(0.3, AC.currentTime);
+      o.frequency.setValueAtTime(880, AC.currentTime);
+      o.frequency.setValueAtTime(1100, AC.currentTime + 0.1);
+      g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + 0.3);
+      o.start(); o.stop(AC.currentTime + 0.3);
+    }
+  } catch(e) {}
+}
+
+// ===================== CLOCK =====================
+function updateClock() {
+  const now = new Date();
+  document.getElementById('ib-date').textContent = now.toLocaleDateString();
+  document.getElementById('ib-time').textContent = now.toLocaleTimeString();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ===================== REGISTRATION =====================
+function validateReg() {
+  const n = document.getElementById('studentName').value.trim();
+  const t = document.getElementById('teacherName').value.trim();
+  const s = document.getElementById('schoolName').value.trim();
+  document.getElementById('studentName').classList.toggle('valid', n.length > 1);
+  document.getElementById('teacherName').classList.toggle('valid', t.length > 1);
+  document.getElementById('schoolName').classList.toggle('valid', s.length > 1);
+  document.getElementById('startBtn').disabled = !(n.length > 1 && t.length > 1 && s.length > 1);
+}
+
+function startGame() {
+  state.student.name = document.getElementById('studentName').value.trim();
+  state.student.teacher = document.getElementById('teacherName').value.trim();
+  state.student.school = document.getElementById('schoolName').value.trim();
+  localStorage.setItem('student', JSON.stringify(state.student));
+  updateInfoBar();
+  showScreen('gameScreen');
+  document.getElementById('notesPanelBtn').style.display = 'block';
+  showWelcome();
+  drawTower();
+}
+
+function updateInfoBar() {
+  document.getElementById('ib-name').textContent = state.student.name;
+  document.getElementById('ib-teacher').textContent = state.student.teacher;
+  document.getElementById('ib-school').textContent = state.student.school;
+  document.getElementById('ib-notes').textContent = state.notesOpenCount;
+  const total = state.mcqTotal + state.tfTotal + 1; // 1 for matching
+  const correct = state.mcqScore + state.tfScore + state.matchScore;
+  const pct = state.gradedAnswered === 0 ? 0 : Math.round((correct / total) * 100);
+  document.getElementById('ib-score').textContent = pct + '%';
+  document.getElementById('ib-qs').textContent = state.gradedAnswered + '/' + state.gradedTotal;
+}
+
+// ===================== SCREEN CONTROL =====================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  state.currentScreen = id;
+}
+
+function setSection(name) {
+  document.getElementById('ib-section').textContent = name;
+}
+
+// ===================== TOWER =====================
+const TOWER_STAGES = [
+  { label:'🧱 Foundation', floors:1 },
+  { label:'🏢 2-Floor Structure', floors:2 },
+  { label:'🏬 5-Floor Tower', floors:5 },
+  { label:'🏙️ 10-Floor Modern Tower', floors:10 },
+  { label:'🌇 20-Floor Business Tower', floors:20 },
+  { label:'🌆 35-Floor Corporate Tower', floors:35 },
+  { label:'🌃 50-Floor Luxury Skyscraper', floors:50 },
+  { label:'🏆 2026 Ultra Luxury Tower', floors:100 },
+];
+
+let towerAnimFrame = null;
+let towerGlowPhase = 0;
+
+function drawTower() {
+  const canvas = document.getElementById('towerCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const stage = Math.min(state.towerStage, TOWER_STAGES.length - 1);
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Sky background
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+  if (stage < 3) {
+    skyGrad.addColorStop(0, '#0a1628');
+    skyGrad.addColorStop(1, '#1a2a4a');
+  } else if (stage < 6) {
+    skyGrad.addColorStop(0, '#050d1f');
+    skyGrad.addColorStop(1, '#0d1a3a');
+  } else {
+    skyGrad.addColorStop(0, '#020a18');
+    skyGrad.addColorStop(1, '#0a1020');
+  }
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Stars for higher stages
+  if (stage >= 4) {
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    for (let i = 0; i < 30; i++) {
+      const sx = (i * 73 + 11) % W;
+      const sy = (i * 47 + 7) % (H * 0.6);
+      const sr = Math.random() < 0.3 ? 1.5 : 0.8;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  // Ground
+  const groundY = H - 20;
+  const groundGrad = ctx.createLinearGradient(0, groundY, 0, H);
+  groundGrad.addColorStop(0, '#2d4a6b');
+  groundGrad.addColorStop(1, '#1a2a3a');
+  ctx.fillStyle = groundGrad;
+  ctx.fillRect(0, groundY, W, 20);
+
+  if (stage === 0) {
+    // Foundation only
+    drawFoundation(ctx, W, groundY);
+    // Foundation block
+    const fx = W/2 - 70, fw = 140, fh = 30;
+    const foundGrad = ctx.createLinearGradient(fx, groundY - fh, fx + fw, groundY);
+    foundGrad.addColorStop(0, '#4a6a8a');
+    foundGrad.addColorStop(1, '#2d4a5a');
+    ctx.fillStyle = foundGrad;
+    ctx.fillRect(fx, groundY - fh, fw, fh);
+    // Foundation lines
+    ctx.strokeStyle = '#3a5a7a';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(fx, groundY - fh + i * 10);
+      ctx.lineTo(fx + fw, groundY - fh + i * 10);
+      ctx.stroke();
+    }
+  } else {
+    drawBuilding(ctx, W, H, groundY, stage);
+  }
+
+  // Stage label
+  const stageInfo = TOWER_STAGES[stage];
+  document.getElementById('towerStageLabel').textContent = stageInfo.label;
+  document.getElementById('towerStageNum').textContent = stage + 1;
+  const pct = Math.round(((stage + 1) / TOWER_STAGES.length) * 100);
+  document.getElementById('towerPct').textContent = pct + '%';
+  document.getElementById('towerProgressFill').style.width = pct + '%';
+
+  // Animate glow for final stage
+  if (stage === 7) {
+    towerGlowPhase += 0.05;
+    if (towerAnimFrame) cancelAnimationFrame(towerAnimFrame);
+    towerAnimFrame = requestAnimationFrame(drawTower);
+  }
+}
+
+function drawFoundation(ctx, W, groundY) {
+  ctx.fillStyle = '#2d4a6b';
+  ctx.fillRect(W/2 - 80, groundY - 8, 160, 8);
+}
+
+function drawBuilding(ctx, W, H, groundY, stage) {
+  const configs = [
+    { bw:80, maxH:60, color:'#3a5a8a', glass:false, lights:false },
+    { bw:90, maxH:100, color:'#2a4a7a', glass:false, lights:false },
+    { bw:100, maxH:160, color:'#1e3a6e', glass:true, lights:false },
+    { bw:110, maxH:210, color:'#1a3060', glass:true, lights:true },
+    { bw:115, maxH:250, color:'#152850', glass:true, lights:true },
+    { bw:120, maxH:285, color:'#102045', glass:true, lights:true },
+    { bw:124, maxH:305, color:'#0d1a38', glass:true, lights:true },
+  ];
+  const cfg = configs[Math.min(stage - 1, configs.length - 1)];
+  const bx = W/2 - cfg.bw/2;
+  const by = groundY - cfg.maxH;
+  const bw = cfg.bw, bh = cfg.maxH;
+
+  // Building shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.fillRect(bx + 6, by + 6, bw, bh);
+
+  // Main building body
+  const buildGrad = ctx.createLinearGradient(bx, by, bx + bw, by);
+  buildGrad.addColorStop(0, cfg.color);
+  buildGrad.addColorStop(0.3, shiftColor(cfg.color, 20));
+  buildGrad.addColorStop(0.7, shiftColor(cfg.color, 10));
+  buildGrad.addColorStop(1, cfg.color);
+  ctx.fillStyle = buildGrad;
+  ctx.fillRect(bx, by, bw, bh);
+
+  // Glass panels for higher stages
+  if (cfg.glass) {
+    const cols = stage >= 4 ? 4 : 3;
+    const rows = Math.floor(bh / 18);
+    const pw = (bw - 12) / cols - 3;
+    const ph = 10;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const wx = bx + 6 + c * (pw + 3);
+        const wy = by + 8 + r * 18;
+        if (wy + ph > groundY) continue;
+        const lit = cfg.lights && ((r + c) % 3 !== 0);
+        const glassGrad = ctx.createLinearGradient(wx, wy, wx + pw, wy + ph);
+        if (lit) {
+          const colors = ['rgba(255,220,100,0.8)', 'rgba(100,200,255,0.7)', 'rgba(200,220,255,0.8)'];
+          const col = colors[(r * 3 + c) % colors.length];
+          glassGrad.addColorStop(0, col);
+          glassGrad.addColorStop(1, 'rgba(255,255,255,0.3)');
+        } else {
+          glassGrad.addColorStop(0, 'rgba(150,200,255,0.15)');
+          glassGrad.addColorStop(1, 'rgba(100,150,200,0.1)');
+        }
+        ctx.fillStyle = glassGrad;
+        ctx.fillRect(wx, wy, pw, ph);
+      }
+    }
+  }
+
+  // Floor dividers
+  const floorH = Math.max(8, bh / Math.min(stage * 3, 40));
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  for (let y = by + floorH; y < groundY; y += floorH) {
+    ctx.beginPath();
+    ctx.moveTo(bx, y);
+    ctx.lineTo(bx + bw, y);
+    ctx.stroke();
+  }
+
+  // Side edges / accent
+  ctx.strokeStyle = stage >= 5 ? 'rgba(6,182,212,0.6)' : 'rgba(100,160,220,0.3)';
+  ctx.lineWidth = stage >= 5 ? 2 : 1;
+  ctx.strokeRect(bx, by, bw, bh);
+
+  // LED accents for top stages
+  if (stage >= 5) {
+    towerGlowPhase += 0.03;
+    const glowAlpha = 0.5 + 0.5 * Math.sin(towerGlowPhase);
+    ctx.strokeStyle = `rgba(6,182,212,${glowAlpha})`;
+    ctx.lineWidth = 2;
+    // Vertical accent lines
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, groundY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx+bw, by); ctx.lineTo(bx+bw, groundY); ctx.stroke();
+    // Top edge glow
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#06b6d4';
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx+bw, by); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  // Rooftop
+  if (stage >= 2) {
+    const roofGrad = ctx.createLinearGradient(bx, by - 16, bx + bw, by);
+    roofGrad.addColorStop(0, '#3a5a9a');
+    roofGrad.addColorStop(1, '#1a3060');
+    ctx.fillStyle = roofGrad;
+    ctx.fillRect(bx - 4, by - 8, bw + 8, 8);
+  }
+
+  // Antenna/spire for high stages
+  if (stage >= 3) {
+    const spireH = stage >= 6 ? 30 : 18;
+    ctx.strokeStyle = stage >= 6 ? '#fbbf24' : '#94a3b8';
+    ctx.lineWidth = stage >= 6 ? 3 : 2;
+    if (stage >= 6) {
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#fbbf24';
+    }
+    ctx.beginPath();
+    ctx.moveTo(W/2, by - 8);
+    ctx.lineTo(W/2, by - 8 - spireH);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    // Beacon
+    if (stage >= 5) {
+      const beaconAlpha = 0.5 + 0.5 * Math.sin(Date.now() * 0.003);
+      ctx.fillStyle = `rgba(255,50,50,${beaconAlpha})`;
+      ctx.beginPath();
+      ctx.arc(W/2, by - 8 - spireH, 4, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  // Helipad for final stage
+  if (stage === 7) {
+    const hx = W/2, hy = by - 45;
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    ctx.beginPath();
+    ctx.arc(hx, hy, 18, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 18, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.fillStyle = 'white';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('H', hx, hy + 4);
+    // Glow ring
+    const ringAlpha = 0.4 + 0.4 * Math.sin(towerGlowPhase * 2);
+    ctx.strokeStyle = `rgba(251,191,36,${ringAlpha})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 22, 0, Math.PI*2);
+    ctx.stroke();
+  }
+
+  // Ground level lights
+  if (stage >= 4) {
+    ctx.fillStyle = '#fbbf24';
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(bx + i * (bw/4), groundY - 4, 2, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+}
+
+function shiftColor(hex, amount) {
+  // Simple color brightening
+  const r = parseInt(hex.slice(1,3), 16);
+  const g = parseInt(hex.slice(3,5), 16);
+  const b = parseInt(hex.slice(5,7), 16);
+  const clamp = v => Math.min(255, Math.max(0, v));
+  return `rgb(${clamp(r+amount)},${clamp(g+amount)},${clamp(b+amount)})`;
+}
+
+function upgradeTower() {
+  if (state.towerStage < TOWER_STAGES.length - 1) {
+    state.towerStage++;
+  }
+  drawTower();
+  if (state.towerStage === TOWER_STAGES.length - 1) {
+    playSound('achievement');
+    launchConfetti();
+    setTimeout(() => launchConfetti(), 1000);
+  } else {
+    playSound('levelup');
+  }
+}
+
+// ===================== CONFETTI =====================
+function launchConfetti() {
+  const colors = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#c77dff','#f72585'];
+  for (let i = 0; i < 80; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.top = '-20px';
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+    el.style.width = el.style.height = (6 + Math.random() * 10) + 'px';
+    el.style.animationDuration = (2 + Math.random() * 2) + 's';
+    el.style.animationDelay = Math.random() * 1 + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+}
+
+// ===================== NOTES PANEL =====================
+function toggleNotes() {
+  state.notesOpen = !state.notesOpen;
+  document.getElementById('notesPanel').classList.toggle('open', state.notesOpen);
+  if (state.notesOpen) {
+    state.notesOpenCount++;
+    document.getElementById('ib-notes').textContent = state.notesOpenCount;
+  }
+}
+
+const originalNotesHTML = null; // will set after load
+let notesOrigHTML = '';
+
+function searchNotes() {
+  const term = document.getElementById('notesSearch').value.trim().toLowerCase();
+  const content = document.getElementById('notesContent');
+  if (!notesOrigHTML) notesOrigHTML = content.innerHTML;
+  if (!term) {
+    if (notesOrigHTML) content.innerHTML = notesOrigHTML;
+    return;
+  }
+  // Reset then highlight
+  let html = notesOrigHTML;
+  const regex = new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+  html = html.replace(regex, '<span class="highlight">$1</span>');
+  content.innerHTML = html;
+}
+
+window.addEventListener('load', () => {
+  notesOrigHTML = document.getElementById('notesContent').innerHTML;
+});
+
+// ===================== QUESTION DATA =====================
+const ALL_MCQ = [
+  { q: "Mass is a _____ property.", opts: ["A) Chemical","B) Reactive","C) Gas","D) Physical"], ans: 3 },
+  { q: "Which formula correctly finds density?", opts: ["A) D = m/V","B) D = V/m","C) D = m + V","D) D = m × V"], ans: 0 },
+  { q: "Gravitational pull on mass is called?", opts: ["A) Mass","B) Weight","C) Density","D) Volume"], ans: 1 },
+  { q: "Which properties predict how a substance reacts with other substances?", opts: ["A) Physical properties","B) Chemical properties","C) Density properties","D) Mass properties"], ans: 1 },
+  { q: "Color is an example of what type of property?", opts: ["A) Chemical property","B) Physical property","C) Reactive property","D) Density property"], ans: 1 },
+  { q: "What is the correct unit for density?", opts: ["A) g/L","B) mL/g","C) g/cm³","D) cm³/g"], ans: 2 },
+  { q: "Which state of matter is most dense?", opts: ["A) Gas","B) Liquid","C) Plasma","D) Solid"], ans: 3 },
+  { q: "What is the density of water?", opts: ["A) 2.0 g/cm³","B) 1.0 g/cm³","C) 0.5 g/cm³","D) 1.5 g/cm³"], ans: 1 },
+  { q: "Density is _____.", opts: ["A) Size-dependent","B) Size-independent","C) Temperature-dependent","D) Volume-dependent"], ans: 1 },
+  { q: "Which is an example of a chemical property?", opts: ["A) Color","B) Mass","C) Flammability","D) Density"], ans: 2 },
+  { q: "Which state of matter has the lowest density?", opts: ["A) Solid","B) Liquid","C) Gas","D) Crystal"], ans: 2 },
+  { q: "Density helps identify substances because it is _____.", opts: ["A) Easy to measure","B) Unique for each substance","C) Always 1.0","D) Related to color"], ans: 1 },
+  { q: "The ability to be hammered into shapes is called?", opts: ["A) Solubility","B) Conductivity","C) Malleability","D) Reactivity"], ans: 2 },
+  { q: "The temperature at which a liquid becomes a gas is called?", opts: ["A) Melting point","B) Freezing point","C) Condensation point","D) Boiling point"], ans: 3 },
+  { q: "Boiling point is an example of what type of property?", opts: ["A) Chemical","B) Physical","C) Reactive","D) None of the above"], ans: 1 },
+];
+
+const ALL_TF = [
+  { q: "You cannot classify matter based on chemical properties.", ans: false },
+  { q: "The state of matter is an example of a physical property.", ans: true },
+  { q: "Malleability is a physical property.", ans: true },
+  { q: "Density changes depending on the size of the sample.", ans: false },
+  { q: "Weight is the same as mass.", ans: false },
+  { q: "Flammability is a chemical property.", ans: true },
+  { q: "Water has a density of 1.0 g/cm³.", ans: true },
+  { q: "Gas has the highest density of all states of matter.", ans: false },
+  { q: "The formula for density is D = m/V.", ans: true },
+  { q: "Solubility describes a substance's ability to dissolve in another substance.", ans: true },
+];
+
+const MATCHING_PAIRS = [
+  { left: "D = m/V", right: "Density formula" },
+  { left: "Flammability", right: "Chemical property" },
+  { left: "g/cm³", right: "Unit of density" },
+  { left: "Solid", right: "Most dense state of matter" },
+  { left: "1.0 g/cm³", right: "Density of water" },
+  { left: "Mass", right: "Amount of matter in an object" },
+];
+
+const MEMORY_PAIRS = [
+  { a: "Density", b: "D = m/V" },
+  { a: "Physical Property", b: "Color / Mass" },
+  { a: "Chemical Property", b: "Flammability" },
+  { a: "Solid", b: "Most Dense" },
+  { a: "Gas", b: "Least Dense" },
+  { a: "Water Density", b: "1.0 g/cm³" },
+  { a: "Weight", b: "Gravitational Pull" },
+  { a: "Malleability", b: "Hammered into shape" },
+];
+
+// ===================== GAME FLOW =====================
+function showWelcome() {
+  setSection('Welcome');
+  document.getElementById('contentArea').innerHTML = `
+    <div class="section-start-card">
+      <span class="icon">🧪</span>
+      <h2>Welcome, ${state.student.name}!</h2>
+      <p>You're about to explore <strong>Physical & Chemical Properties of Substances</strong>.</p>
+      <p style="margin-top:8px;">Complete all sections to earn your certificate! The game has:</p>
+      <div style="text-align:left;margin:16px 0;display:inline-block;">
+        <p>✅ <strong>Section 1:</strong> 10 Multiple Choice Questions (Graded)</p>
+        <p>✅ <strong>Section 2:</strong> 5 True/False Questions (Graded)</p>
+        <p>✅ <strong>Section 3:</strong> Matching Activity (Graded)</p>
+        <p>🎮 <strong>Section 4:</strong> Memory Game (Unlocked at 75%+)</p>
+      </div>
+      <br>
+      <button class="start-section-btn" onclick="startMCQ()">🚀 Begin!</button>
+    </div>
+  `;
+}
+
+// ===================== MCQ =====================
+let mcqQuestions = [];
+let mcqIndex = 0;
+
+function startMCQ() {
+  setSection('Section 1: MCQ');
+  upgradeTower(); // Stage 1
+  // Shuffle and pick 10
+  mcqQuestions = shuffle([...ALL_MCQ]).slice(0, 10);
+  mcqIndex = 0;
+  state.mcqScore = 0;
+  showMCQIntro();
+}
+
+function showMCQIntro() {
+  document.getElementById('contentArea').innerHTML = `
+    <div class="section-start-card">
+      <span class="icon">❓</span>
+      <span class="section-badge badge-graded">✅ GRADED</span>
+      <h2>Section 1: Multiple Choice</h2>
+      <p>Answer <strong>10 questions</strong> about Physical & Chemical Properties.<br>
+      Read carefully and select the best answer!</p>
+      <button class="start-section-btn" onclick="showMCQ()">Start MCQs →</button>
+    </div>
+  `;
+}
+
+function showMCQ() {
+  if (mcqIndex >= mcqQuestions.length) {
+    finishMCQ(); return;
+  }
+  const q = mcqQuestions[mcqIndex];
+  state.questionAnswered = false;
+  const pct = Math.round((mcqIndex / mcqQuestions.length) * 100);
+
+  document.getElementById('contentArea').innerHTML = `
+    <div class="section-header">
+      <span class="section-badge badge-graded">Section 1 — MCQ (Graded)</span>
+      <h2>Multiple Choice Questions</h2>
+    </div>
+    <div class="question-card">
+      <div class="q-counter">Question ${mcqIndex + 1} of ${mcqQuestions.length}</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" style="width:${pct}%"></div>
+      </div>
+      <div class="q-text">${q.q}</div>
+      <div class="options-grid" id="optionsGrid">
+        ${q.opts.map((o,i) => `<button class="option-btn" onclick="answerMCQ(${i})">${o}</button>`).join('')}
+      </div>
+      <div id="mcqFeedback"></div>
+    </div>
+  `;
+}
+
+function answerMCQ(chosen) {
+  if (state.questionAnswered) return;
+  state.questionAnswered = true;
+  const q = mcqQuestions[mcqIndex];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+  const correct = chosen === q.ans;
+  btns[chosen].classList.add(correct ? 'correct' : 'wrong');
+  if (!correct) btns[q.ans].classList.add('correct');
+  if (correct) { state.mcqScore++; playSound('correct'); }
+  else { playSound('wrong'); }
+  state.gradedAnswered++;
+  updateInfoBar();
+
+  const fb = document.getElementById('mcqFeedback');
+  fb.innerHTML = `
+    <div class="feedback-box ${correct ? 'correct' : 'wrong'}">
+      ${correct ? '✅ Correct!' : `❌ Incorrect. The correct answer is: <strong>${q.opts[q.ans]}</strong>`}
+    </div>
+    <button class="next-btn" onclick="nextMCQ()">
+      ${mcqIndex + 1 < mcqQuestions.length ? 'Next Question →' : 'Finish MCQ Section →'}
+    </button>
+  `;
+}
+
+function nextMCQ() {
+  mcqIndex++;
+  if (mcqIndex >= mcqQuestions.length) finishMCQ();
+  else showMCQ();
+}
+
+function finishMCQ() {
+  upgradeTower(); // Stage 2
+  playSound('levelup');
+  document.getElementById('contentArea').innerHTML = `
+    <div class="section-start-card">
+      <span class="icon">🎉</span>
+      <h2>MCQ Section Complete!</h2>
+      <p>You scored <strong class="text-gold">${state.mcqScore} / ${state.mcqTotal}</strong> on Multiple Choice.</p>
+      <p>Ready for True/False questions?</p>
+      <button class="start-section-btn" onclick="startTF()">Next: True/False →</button>
+    </div>
+  `;
+}
+
+// ===================== TRUE/FALSE =====================
+let tfQuestions = [];
+let tfIndex = 0;
+
+function startTF() {
+  setSection('Section 2: True/False');
+  tfQuestions = shuffle([...ALL_TF]).slice(0, 5);
+  tfIndex = 0;
+  state.tfScore = 0;
+  showTFIntro();
+}
+
+function showTFIntro() {
+  document.getElementById('contentArea').innerHTML = `
+    <div class="section-start-card">
+      <span class="icon">✔️</span>
+      <span class="section-badge badge-graded">✅ GRADED</span>
+      <h2>Section 2: True or False</h2>
+      <p>Answer <strong>5 True/False questions</strong>. Think carefully!</p>
+      <button class="start-section-btn" onclick="showTF()">Start True/False →</button>
+    </div>
+  `;
+}
+
+function showTF() {
+  if (tfIndex >= tfQuestions.length) { finishTF(); return; }
+  const q = tfQuestions[tfIndex];
+  state.questionAnswered = false;
+  const pct = Math.round((tfIndex / tfQuestions.length) * 100);
+
+  document.getElementById('contentArea').innerHTML = `
+    <div class="section-header">
+      <span class="section-badge badge-graded">Section 2 — True/False (Graded)</span>
+      <h2>True or False?</h2>
+    </div>
+    <div class="question-card">
+      <div class="q-counter">Question ${tfIndex + 1} of ${tfQuestions.length}</div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" style="width:${pct}%"></div>
+      </div>
+      <div class="q-text">${q.q}</div>
+      <div class="tf-grid">
+        <button class="tf-btn true-btn" onclick="answerTF(true)">
+          <span>✅</span> TRUE
+        </button>
+        <button class="tf-btn false-btn" onclick="answerTF(false)">
+          <span>❌</span> FALSE
+        </button>
+      </div>
+      <div id="tfFeedback"></div>
+    </div>
+  `;
+}
+
+function answerTF(chosen) {
+  if (state.questionAnswered) return;
+  state.questionAnswered = true;
+  const q = tfQuestions[tfIndex];
+  const btns = document.querySelectorAll('.tf-btn');
+  btns.forEach(b => b.disabled = true);
+  const correct = chosen === q.ans;
+  const chosenBtn = chosen ? btns[0] : btns[1];
+  chosenBtn.classList.add(correct ? 'correct' : 'wrong');
+  if (!correct) {
+    const correctBtn = q.ans ? btns[0] : btns[1];
+    correctBtn.classList.add('correct');
+  }
+  if (correct) { state.tfScore++; playSound('correct'); }
+  else { playSound('wrong'); }
+  state.gradedAnswered++;
+  updateInfoBar();
+
+  const fb = document.getElementById('tfFeedback');
+  fb.innerHTML = `
+    <div class="feedback-box ${correct ? 'correct' : 'wrong'}">
+      ${correct ? '✅ Correct!' : `❌ Incorrect. The correct answer is: <strong>${q.ans ? 'TRUE' : 'FALSE'}</strong>`}
+    </div>
+    <button class="next-btn" onclick="nextTF()">
+      ${tfIndex + 1 < tfQuestions.length ? 'Next Question →' : 'Finish True/False →'}
+    </button>
+  `;
+}
+
+function nextTF() {
+  tfIndex++;
+  if (tfIndex >= tfQuestions.length) finishTF();
+  else showTF();
+}
+
+function finishTF() {
+  upgradeTower(); // Stage 3
+  playSound('levelup');
+  document.getElementById('contentArea').innerHTML = `
+    <div class="section-start-card">
+      <span class="icon">🎯</span>
+      <h2>True/False Complete!</h2>
+      <p>You scored <strong class="text-gold">${state.tfScore} / ${state.tfTotal}</strong> on True/False.</p>
+      <p>Now for the Matching activity!</p>
+      <button class="start-section-btn" onclick="startMatching()">Next: Matching →</button>
+    </div>
+  `;
+}
+
+// ===================== MATCHING =====================
+let matchPairs = [];
+let matchLeftSelected = null;
+let matchAnswers = {};
+let matchLines = [];
+let matchSubmitted = false;
+
+function startMatching() {
+  setSection('Section 3: Matching');
+  matchPairs = shuffle([...MATCHING_PAIRS]);
+  matchLeftSelected = null;
+  matchAnswers = {};
+  matchLines = [];
+  matchSubmitted = false;
+  showMatchingIntro();
+}
+
+function showMatchingIntro() {
+  document.getElementById('contentArea').innerHTML = `
+    <div class="section-start-card">
+      <span class="icon">🔗</span>
+      <span class="section-badge badge-graded">✅ GRADED</span>
+      <h2>Section 3: Matching</h2>
+      <p>Match each term on the left to its correct description on the right.<br>
+      Click a term, then click its match!</p>
+      <button class="start-section-btn" onclick="showMatching()">Start Matching →</button>
+    </div>
+  `;
+}
+
+function showMatching() {
+  const leftItems = matchPairs.map(p => p.left);
+  const rightItems = shuffle(matchPairs.map(p => p.right));
+  // Store right order
+  window._matchRight = rightItems;
+
+  document.getElementById('contentArea').innerHTML = `
+    <div class="section-header">
+      <span class="section-badge badge-graded">Section 3 — Matching (Graded)</span>
+      <h2>Matching Activity</h2>
+      <p style="color:var(--text2);margin-top:4px;">Click a left item, then click the matching right item</p>
+    </div>
+    <div class="question-card">
+      <div class="matching-container" id="matchContainer">
+        <canvas id="lineCanvas" style="position:absolute;top:0;left:0;pointer-events:none;"></canvas>
+        <div class="matching-columns">
+          <div class="matching-col" id="leftCol">
+            ${leftItems.map((item,i) => `
+              <div class="match-item" id="left-${i}" onclick="selectLeft(${i}, '${escStr(item)}')"
+                   data-value="${escStr(item)}">${item}</div>
+            `).join('')}
+          </div>
+          <div style="display:flex;align-items:center;justify-content:center;color:var(--text2);">→</div>
+          <div class="matching-col" id="rightCol">
+            ${rightItems.map((item,i) => `
+              <div class="match-item" id="right-${i}" onclick="selectRight(${i}, '${escStr(item)}')"
+                   data-value="${escStr(item)}">${item}</div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+      <div id="matchStatus" style="margin-top:12px;color:var(--text2);font-size:0.9rem;">
+        Matches made: <strong id="matchCount">0</strong> / ${matchPairs.length}
+      </div>
+      <div id="matchFeedback"></div>
+      <button class="submit-match-btn" id="submitMatchBtn" onclick="submitMatching()" style="display:none">
+        ✅ Submit Matching
+      </button>
+    </div>
+  `;
+
+  // Size canvas
+  setTimeout(() => {
+    const cont = document.getElementById('matchContainer');
+    const cvs = document.getElementById('lineCanvas');
+    if (cont && cvs) {
+      cvs.width = cont.offsetWidth;
+      cvs.height = cont.offsetHeight;
+    }
+  }, 100);
+}
+
+function escStr(s) {
+  return s.replace(/'/g,"&#39;").replace(/"/g,"&quot;");
+}
+
+let pendingLeft = null;
+let pendingLeftVal = null;
+
+function selectLeft(idx, val) {
+  if (matchSubmitted) return;
+  // Check if already matched
+  const el = document.getElementById('left-' + idx);
+  if (el.classList.contains('matched-correct')) return;
+
+  // Deselect previous
+  document.querySelectorAll('#leftCol .match-item').forEach(e => e.classList.remove('selected'));
+  pendingLeft = idx;
+  pendingLeftVal = val;
+  el.classList.add('selected');
+}
+
+function selectRight(idx, val) {
+  if (matchSubmitted) return;
+  if (pendingLeft === null) return;
+  const rightEl = document.getElementById('right-' + idx);
+  if (rightEl.classList.contains('matched-correct')) return;
+
+  // Find the correct right value for pendingLeftVal
+  const pair = matchPairs.find(p => p.left === pendingLeftVal);
+  const correct = pair && pair.right === val;
+
+  // Record
+  matchAnswers[pendingLeftVal] = val;
+
+  // Style
+  const leftEl = document.getElementById('left-' + pendingLeft);
+  leftEl.classList.remove('selected');
+  leftEl.classList.add(correct ? 'matched-correct' : 'matched-wrong');
+  rightEl.classList.add(correct ? 'matched-correct' : 'matched-wrong');
+
+  playSound(correct ? 'match' : 'wrong');
+
+  // Draw line
+  drawMatchLine(leftEl, rightEl, correct);
+
+  pendingLeft = null;
+  pendingLeftVal = null;
+
+  const matchedCount = Object.keys(matchAnswers).length;
+  document.getElementById('matchCount').textContent = matchedCount;
+
+  if (matchedCount === matchPairs.length) {
+    document.getElementById('submitMatchBtn').style.display = 'block';
+  }
+}
+
+function drawMatchLine(leftEl, rightEl, correct) {
+  const cvs = document.getElementById('lineCanvas');
+  if (!cvs) return;
+  const ctx = cvs.getContext('2d');
+  const cont = document.getElementById('matchContainer');
+  const cr = cont.getBoundingClientRect();
+  const lr = leftEl.getBoundingClientRect();
+  const rr = rightEl.getBoundingClientRect();
+
+  const x1 = lr.right - cr.left;
+  const y1 = lr.top + lr.height/2 - cr.top;
+  const x2 = rr.left - cr.left;
+  const y2 = rr.top + rr.height/2 - cr.top;
+
+  ctx.strokeStyle = correct ? '#10b981' : '#ef4444';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  // Bezier curve
+  ctx.bezierCurveTo(x1 + 30, y1, x2 - 30, y2, x2, y2);
+  ctx.stroke();
+}
+
+function submitMatching() {
+  matchSubmitted = true;
+  let score = 0;
+  matchPairs.forEach(p => {
+    if (matchAnswers[p.left] === p.right) score++;
+  });
+  state.matchScore = score;
+  state.matchTotal = matchPairs.length;
+  state.gradedAnswered++; // count matching as 1 graded item
+  updateInfoBar();
+
+  document.getElementById('matchFeedback').innerHTML = `
+    <div class="feedback-box ${score === matchPairs.length ? 'correct' : score >= matchPairs.length/2 ? 'correct' : 'wrong'}" style="margin-top:12px;">
+      <strong>Matching Score: ${score} / ${matchPairs.length}</strong>
+      ${score === matchPairs.length ? '<br>🎉 Perfect matching!' : `<br>You got ${score} correct.`}
+    </div>
+    <button class="next-btn" style="margin-top:12px;" onclick="finishMatching()">See Results →</button>
+  `;
+  document.getElementById('submitMatchBtn').style.display = 'none';
+  playSound(score >= matchPairs.length / 2 ? 'levelup' : 'wrong');
+}
+
+function finishMatching() {
+  upgradeTower(); // Stage 4
+  checkPerformanceGate();
+}
+
+// ===================== PERFORMANCE GATE =====================
+function checkPerformanceGate() {
+  const total = state.mcqTotal + state.tfTotal + state.matchTotal;
+  const correct = state.mcqScore + state.tfScore + state.matchScore;
+  const pct = Math.round((correct / total) * 100);
+  state.finalPct = pct;
+
+  showScreen('gateScreen');
+  document.getElementById('notesPanelBtn').style.display = 'none';
+  if (state.notesOpen) toggleNotes();
+
+  const gateBox = document.getElementById('gateBox');
+  if (pct >= 75) {
+    gateBox.innerHTML = `
+      <div style="font-size:3rem;margin-bottom:12px;">🎉</div>
+      <h2 class="text-success">Congratulations!</h2>
+      <div class="big-score text-success">${pct}%</div>
+      <p>Excellent work, <strong>${state.student.name}</strong>!<br>
+      You scored <strong>${correct} out of ${total}</strong> on the graded sections.</p>
+      <p>You've <strong>unlocked the Memory Game!</strong><br>
+      Complete it to earn your certificate.</p>
+      <br>
+      <button class="gate-btn continue" onclick="startMemoryGame()">🎮 Play Memory Game →</button>
+    `;
+    playSound('achievement');
+    upgradeTower(); // Stage 5
+  } else {
+    gateBox.innerHTML = `
+      <div style="font-size:3rem;margin-bottom:12px;">💪</div>
+      <h2 style="color:var(--accent)">Keep Trying!</h2>
+      <div class="big-score" style="color:var(--accent)">${pct}%</div>
+      <p>You scored <strong>${correct} out of ${total}</strong>.<br>
+      You need <strong>75% or higher</strong> to unlock the Memory Game and earn your certificate.</p>
+      <p style="color:var(--text2);margin-top:8px;">Review the study notes and try again. You can do it!</p>
+      <br>
+      <button class="gate-btn retry" onclick="retryGame()">🔄 Try Again</button>
+    `;
+    playSound('wrong');
+  }
+}
+
+function retryGame() {
+  // Reset scores but keep student info
+  state.mcqScore = 0; state.tfScore = 0; state.matchScore = 0;
+  state.gradedAnswered = 0; state.finalPct = 0;
+  state.towerStage = 0;
+  state.memoryCompleted = false;
+  showScreen('gameScreen');
+  document.getElementById('notesPanelBtn').style.display = 'block';
+  drawTower();
+  updateInfoBar();
+  showWelcome();
+}
+
+// ===================== MEMORY GAME =====================
+let memCards = [];
+let memFlipped = [];
+let memMatched = 0;
+let memMoves = 0;
+let memTimer = 0;
+let memInterval = null;
+let memLocked = false;
+
+function startMemoryGame() {
+  setSection('Section 4: Memory Game');
+  showScreen('gameScreen');
+  document.getElementById('notesPanelBtn').style.display = 'block';
+  upgradeTower(); // Stage 6
+  memMatched = 0; memMoves = 0; memTimer = 0; memLocked = false; memFlipped = [];
+  if (memInterval) clearInterval(memInterval);
+
+  // Build card deck
+  const pairs = shuffle([...MEMORY_PAIRS]);
+  memCards = [];
+  pairs.forEach((p, i) => {
+    memCards.push({ id: i*2, pairId: i, text: p.a, matched: false, flipped: false });
+    memCards.push({ id: i*2+1, pairId: i, text: p.b, matched: false, flipped: false });
+  });
+  memCards = shuffle(memCards);
+
+  showMemoryGame();
+  memInterval = setInterval(() => {
+    memTimer++;
+    const el = document.getElementById('memTimerVal');
+    if (el) el.textContent = formatTime(memTimer);
+  }, 1000);
+}
+
+function formatTime(s) {
+  return `${Math.floor(s/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`;
+}
+
+function showMemoryGame() {
+  document.getElementById('contentArea').innerHTML = `
+    <div class="section-header">
+      <span class="section-badge badge-fun">🎮 NOT GRADED — Required for Certificate</span>
+      <h2>Memory Matching Game</h2>
+      <p style="color:var(--accent);font-size:0.9rem;">
+        This activity is not graded, but you must complete it to receive your certificate!
+      </p>
+    </div>
+    <div class="memory-stats">
+      <div class="mem-stat"><strong id="memTimerVal">00:00</strong>⏱️ Time</div>
+      <div class="mem-stat"><strong id="memPairsVal">0/8</strong>🎯 Pairs</div>
+      <div class="mem-stat"><strong id="memMovesVal">0</strong>🔄 Moves</div>
+    </div>
+    <div class="memory-grid" id="memoryGrid">
+      ${memCards.map((c,i) => `
+        <div class="memory-card" id="memCard-${i}" onclick="flipCard(${i})">
+          <div class="card-inner">
+            <div class="card-face card-front">🧪</div>
+            <div class="card-face card-back">${c.text}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function flipCard(idx) {
+  if (memLocked) return;
+  const card = memCards[idx];
+  if (card.matched || card.flipped) return;
+  if (memFlipped.length === 2) return;
+
+  card.flipped = true;
+  document.getElementById('memCard-' + idx).classList.add('flipped');
+  playSound('flip');
+  memFlipped.push(idx);
+
+  if (memFlipped.length === 2) {
+    memMoves++;
+    document.getElementById('memMovesVal').textContent = memMoves;
+    memLocked = true;
+    setTimeout(checkMemoryMatch, 800);
+  }
+}
+
+function checkMemoryMatch() {
+  const [a, b] = memFlipped;
+  const cardA = memCards[a], cardB = memCards[b];
+  if (cardA.pairId === cardB.pairId) {
+    cardA.matched = cardB.matched = true;
+    document.getElementById('memCard-' + a).querySelector('.card-back').style.background = 'linear-gradient(135deg,rgba(16,185,129,0.3),rgba(5,150,105,0.3))';
+    document.getElementById('memCard-' + b).querySelector('.card-back').style.background = 'linear-gradient(135deg,rgba(16,185,129,0.3),rgba(5,150,105,0.3))';
+    document.getElementById('memCard-' + a).style.borderColor = '#10b981';
+    document.getElementById('memCard-' + b).style.borderColor = '#10b981';
+    memMatched++;
+    playSound('match');
+    document.getElementById('memPairsVal').textContent = memMatched + '/8';
+    if (memMatched === 8) {
+      setTimeout(finishMemoryGame, 500);
+    }
+  } else {
+    cardA.flipped = cardB.flipped = false;
+    document.getElementById('memCard-' + a).classList.remove('flipped');
+    document.getElementById('memCard-' + b).classList.remove('flipped');
+  }
+  memFlipped = [];
+  memLocked = false;
+}
+
+function finishMemoryGame() {
+  clearInterval(memInterval);
+  state.memoryCompleted = true;
+  state.completionDate = new Date().toLocaleDateString();
+  state.completionTime = new Date().toLocaleTimeString();
+  upgradeTower(); // Stage 7
+  playSound('achievement');
+  launchConfetti();
+
+  document.getElementById('contentArea').innerHTML = `
+    <div class="section-start-card" style="animation:glow 2s infinite;">
+      <span class="icon">🎉</span>
+      <h2 class="text-gold">Memory Game Complete!</h2>
+      <p>Amazing! You matched all 8 pairs in <strong>${formatTime(memTimer)}</strong> with <strong>${memMoves} moves</strong>!</p>
+      <p style="margin-top:8px;">You've completed all sections! Ready to see your final results?</p>
+      <button class="start-section-btn" style="margin-top:16px;" onclick="showResults()">📊 View Final Results →</button>
+    </div>
+  `;
+}
+
+// ===================== RESULTS =====================
+function showResults() {
+  document.getElementById('notesPanelBtn').style.display = 'none';
+  if (state.notesOpen) toggleNotes();
+  showScreen('resultsScreen');
+  upgradeTower(); // Stage 8 — final
+  playSound('levelup');
+  launchConfetti();
+
+  const total = state.mcqTotal + state.tfTotal + state.matchTotal;
+  const correct = state.mcqScore + state.tfScore + state.matchScore;
+  const pct = state.finalPct;
+  let rating = pct >= 95 ? '⭐⭐⭐ Outstanding!' : pct >= 85 ? '⭐⭐ Excellent!' : pct >= 75 ? '⭐ Great Work!' : '💪 Keep Practicing!';
+
+  document.getElementById('resultsContent').innerHTML = `
+    <div class="results-header">
+      <div style="font-size:2rem;margin-bottom:8px;">📊 Final Results</div>
+      <div class="results-score-big">${pct}%</div>
+      <div style="font-size:1.2rem;margin-top:8px;">${rating}</div>
+      <div style="color:var(--text2);margin-top:4px;">${state.student.name} • ${state.student.school}</div>
+    </div>
+    <div class="results-grid">
+      <div class="result-card">
+        <label>👤 Student</label>
+        <div class="val">${state.student.name}</div>
+      </div>
+      <div class="result-card">
+        <label>🧑‍🏫 Teacher</label>
+        <div class="val">${state.student.teacher}</div>
+      </div>
+      <div class="result-card">
+        <label>🏫 School</label>
+        <div class="val">${state.student.school}</div>
+      </div>
+      <div class="result-card">
+        <label>📅 Completion Date</label>
+        <div class="val">${state.completionDate}</div>
+      </div>
+      <div class="result-card">
+        <label>❓ MCQ Score</label>
+        <div class="val">${state.mcqScore} / ${state.mcqTotal}</div>
+      </div>
+      <div class="result-card">
+        <label>✔️ True/False Score</label>
+        <div class="val">${state.tfScore} / ${state.tfTotal}</div>
+      </div>
+      <div class="result-card">
+        <label>🔗 Matching Score</label>
+        <div class="val">${state.matchScore} / ${state.matchTotal}</div>
+      </div>
+      <div class="result-card">
+        <label>🎮 Memory Game</label>
+        <div class="val text-success">Completed ✅</div>
+      </div>
+      <div class="result-card">
+        <label>✅ Total Correct</label>
+        <div class="val">${correct} / ${total}</div>
+      </div>
+      <div class="result-card">
+        <label>📖 Notes Referenced</label>
+        <div class="val">${state.notesOpenCount} times</div>
+      </div>
+      <div class="result-card">
+        <label>🏆 Tower Status</label>
+        <div class="val text-gold">🏆 Completed!</div>
+      </div>
+      <div class="result-card">
+        <label>⭐ Performance</label>
+        <div class="val">${rating}</div>
+      </div>
+    </div>
+    <div style="background:var(--card);border-radius:14px;padding:16px;margin-bottom:16px;text-align:center;font-size:0.8rem;color:var(--text2);border:1px solid #2d4a6b;">
+      Score based on MCQ + True/False + Matching only • Memory Game: Not Graded
+    </div>
+    <button class="get-cert-btn" onclick="showCertificate()">
+      🎓 Get Your Certificate!
+    </button>
+  `;
+}
+
+// ===================== CERTIFICATE =====================
+function showCertificate() {
+  showScreen('certScreen');
+  playSound('cert');
+  launchConfetti();
+  setTimeout(() => launchConfetti(), 800);
+
+  const total = state.mcqTotal + state.tfTotal + state.matchTotal;
+  const correct = state.mcqScore + state.tfScore + state.matchScore;
+  const pct = state.finalPct;
+  let rating = pct >= 95 ? 'Outstanding Achievement' : pct >= 85 ? 'Excellent Performance' : pct >= 75 ? 'Great Work' : 'Good Effort';
+
+  document.getElementById('certWrapper').innerHTML = `
+    <div class="certificate" id="theCertificate">
+      <div class="cert-border"></div>
+      <div class="cert-corner tl"></div>
+      <div class="cert-corner tr"></div>
+      <div class="cert-corner bl"></div>
+      <div class="cert-corner br"></div>
+      <div class="cert-title">
+        <span class="emoji">🎓</span>
+        <h1>Certificate of Successful Completion</h1>
+        <h2>Physical & Chemical Properties of Substances</h2>
+      </div>
+      <div class="cert-divider"></div>
+      <div class="cert-awarded">This certificate is proudly awarded to</div>
+      <div class="cert-name">${state.student.name}</div>
+      <div class="cert-course">
+        For successfully completing the educational game on<br>
+        <strong>Physical & Chemical Properties of Substances</strong><br>
+        with a final score of <strong>${pct}%</strong> — ${rating}
+      </div>
+      <div class="cert-divider"></div>
+      <div class="cert-details">
+        <div class="cert-detail">
+          <label>Final Score</label>
+          <strong>${pct}%</strong>
+        </div>
+        <div class="cert-detail">
+          <label>Correct Answers</label>
+          <strong>${correct} / ${total}</strong>
+        </div>
+        <div class="cert-detail">
+          <label>Date Completed</label>
+          <strong>${state.completionDate}</strong>
+        </div>
+        <div class="cert-detail">
+          <label>Memory Game</label>
+          <strong>✅ Completed</strong>
+        </div>
+      </div>
+      <div class="cert-sigs">
+        <div class="cert-sig">
+          <div class="cert-sig-line"></div>
+          <div class="cert-sig-label">${state.student.teacher}<br>Teacher</div>
+        </div>
+        <div class="cert-sig">
+          <div class="cert-seal">🏫</div>
+          <div class="cert-sig-label" style="margin-top:4px;">${state.student.school}<br>School Seal</div>
+        </div>
+        <div class="cert-sig">
+          <div class="cert-sig-line"></div>
+          <div class="cert-sig-label">Educational Game<br>Administrator</div>
+        </div>
+      </div>
+    </div>
+    <div class="cert-actions">
+      <button class="cert-action-btn cert-print" onclick="printCert()">🖨️ Print Certificate</button>
+      <button class="cert-action-btn cert-pdf" onclick="downloadPDF()">📄 Download PDF</button>
+      <button class="cert-action-btn" style="background:linear-gradient(135deg,var(--success),#059669);color:white;" onclick="playAgain()">🔄 Play Again</button>
+    </div>
+  `;
+}
+
+function printCert() {
+  window.print();
+}
+
+function downloadPDF() {
+  // Simple HTML to blob for "PDF-like" download (actual PDF would require external lib)
+  const certEl = document.getElementById('theCertificate');
+  const html = `<!DOCTYPE html><html><head><title>Certificate</title><style>
+    body{margin:0;padding:20px;font-family:'Segoe UI',sans-serif;background:#f5f0e0;}
+    .certificate{background:linear-gradient(135deg,#fff9e6,#fffdf5);border:8px solid #d4a017;border-radius:16px;padding:50px 40px;color:#1a0a00;max-width:700px;margin:0 auto;}
+    h1{font-size:1.8rem;font-weight:900;color:#8B4513;font-family:Georgia,serif;text-align:center;}
+    .score{font-size:2.5rem;font-weight:900;color:#d4a017;text-align:center;}
+    .name{font-size:2rem;font-weight:900;text-align:center;margin:16px 0;}
+    .divider{height:3px;background:#d4a017;margin:12px 0;}
+    table{width:100%;border-collapse:collapse;margin:12px 0;}
+    td{padding:8px;border-bottom:1px solid #d4a017;}
+    .sig-area{display:flex;justify-content:space-around;margin-top:24px;}
+    .sig{text-align:center;font-size:0.9rem;}
+    .sig-line{width:120px;height:2px;background:#8B6914;margin:6px auto;}
+  </style></head><body>
+    <div class="certificate">
+      <div style="text-align:center;font-size:3rem;">🎓</div>
+      <h1>Certificate of Successful Completion</h1>
+      <div style="text-align:center;font-size:1rem;color:#5c3317;">Physical & Chemical Properties of Substances</div>
+      <div class="divider"></div>
+      <div style="text-align:center;color:#5c3317;">This certificate is proudly awarded to</div>
+      <div class="name">${state.student.name}</div>
+      <div class="score">${state.finalPct}%</div>
+      <div class="divider"></div>
+      <table>
+        <tr><td><strong>Teacher:</strong></td><td>${state.student.teacher}</td><td><strong>School:</strong></td><td>${state.student.school}</td></tr>
+        <tr><td><strong>Date:</strong></td><td>${state.completionDate}</td><td><strong>Memory Game:</strong></td><td>✅ Completed</td></tr>
+        <tr><td><strong>MCQ:</strong></td><td>${state.mcqScore}/${state.mcqTotal}</td><td><strong>True/False:</strong></td><td>${state.tfScore}/${state.tfTotal}</td></tr>
+      </table>
+      <div class="sig-area">
+        <div class="sig"><div class="sig-line"></div>${state.student.teacher}<br>Teacher</div>
+        <div class="sig"><div style="font-size:2rem">🏫</div>${state.student.school}</div>
+        <div class="sig"><div class="sig-line"></div>Game Administrator</div>
+      </div>
+    </div>
+  </body></html>`;
+  const blob = new Blob([html], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `Certificate_${state.student.name.replace(/ /g,'_')}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function playAgain() {
+  // Reset everything
+  state.mcqScore = 0; state.tfScore = 0; state.matchScore = 0;
+  state.gradedAnswered = 0; state.finalPct = 0;
+  state.towerStage = 0; state.memoryCompleted = false;
+  state.notesOpenCount = 0;
+  drawTower();
+  updateInfoBar();
+  showScreen('gameScreen');
+  document.getElementById('notesPanelBtn').style.display = 'block';
+  showWelcome();
+}
+
+// ===================== UTILITIES =====================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Load saved student if available
+window.addEventListener('load', () => {
+  const saved = localStorage.getItem('student');
+  if (saved) {
+    try {
+      const s = JSON.parse(saved);
+      document.getElementById('studentName').value = s.name || '';
+      document.getElementById('teacherName').value = s.teacher || '';
+      document.getElementById('schoolName').value = s.school || '';
+      validateReg();
+    } catch(e) {}
+  }
+});
+
+// Tower animation loop
+setInterval(() => {
+  if (state.currentScreen === 'gameScreen' && state.towerStage >= 5) {
+    drawTower();
+  }
+}, 100);
+</script>
+</body>
+</html>
